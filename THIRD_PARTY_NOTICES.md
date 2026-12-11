@@ -1,4 +1,12 @@
-# 第三方字体与标识
+# 第三方素材
+
+## 礼盒音效
+
+以下三段现场录音由原作者以 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 公开。网页内嵌了经过剪裁、调整音量的单声道片段。
+
+- 纸盒盖轻响取自 LeonsFlashlight 的 [Box open](https://freesound.org/people/LeonsFlashlight/sounds/135014/)。
+- 糖果碰撞取自 Anthousai 摇动薄荷糖盒的录音 [mints 01.wav](https://freesound.org/people/Anthousai/sounds/398892/)。
+- 缎带收紧使用 zazz.sound.design 的布料摩擦录音 [Cloth Rustle 5.wav](https://freesound.org/people/zazz.sound.design/sounds/435294/)。
 
 ## Great Vibes 字体
 
