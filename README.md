@@ -2,6 +2,8 @@
 
 一张可以自己决定庆祝有多热闹的圣诞礼签。沿着挂绳移动黄铜滑块，点亮更多挂饰，再拆开松绿色的小礼盒，让糖果、姜饼人和圣诞帽从盒盖间飞出来。
 
+[在线拆礼盒](https://celebration-intensity-christmas.pages.dev/) · [自定义域名](https://celebration.peace4luv.com/)
+
 ![礼盒打开后，拐杖糖和圣诞挂饰飞过弧形强度滑杆](docs/preview.jpg)
 
 ## 打开与游玩
