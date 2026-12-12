@@ -498,7 +498,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <p class="rail-help" aria-hidden="true"><span class="mouse-copy">Click or drag</span><span class="touch-copy">Tap or drag</span></p>
         </div>
         <div class="button-wrap">
-          <button type="button" aria-label="Celebrate" aria-description="Tap to open the gift, or hold to tighten the ribbon and release.">
+          <button type="button" aria-description="Tap to open the gift, or hold to tighten the ribbon and release.">
             <svg class="parcel" viewBox="0 0 400 122" fill="none" aria-hidden="true" focusable="false">
               <defs>
                 <linearGradient id="pine-paper" x1="0%" y1="20%" x2="100%" y2="78%">
@@ -2089,6 +2089,7 @@ function drawHolidayTrim(hollyCanvas, ribbonCanvas) {
       if (hold || drag || keyPull) return;
       resetLid();
       hold = { source, start: performance.now() };
+      caption.textContent = 'Hold…';
       giftAudio.startRibbon();
       reservoir.width = Math.round(reservoir.clientWidth * pixelRatio);
       reservoir.height = Math.round(reservoir.clientHeight * pixelRatio);

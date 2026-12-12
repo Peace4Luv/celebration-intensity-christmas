@@ -1,30 +1,32 @@
 # Christmas Celebration Intensity
 
-一张可以自己决定庆祝有多热闹的圣诞礼签。沿着挂绳移动黄铜滑块，点亮更多挂饰，再拆开松绿色的小礼盒，让糖果、姜饼人和圣诞帽从盒盖间飞出来。
+**[English](README.md)** · [简体中文](README.zh-CN.md)
 
-[在线拆礼盒](https://celebration.peace4luv.com/) · [备用体验入口](https://celebration-intensity-christmas.pages.dev/)
+How much Christmas cheer will fit in one little box? Slide the brass handle along the cord to light up the ornaments, then open the pine-green present and send candy canes, gingerbread figures and Santa hats flying.
 
-![礼盒打开后，拐杖糖和圣诞挂饰飞过弧形强度滑杆](docs/preview.jpg)
+[Open the gift](https://celebration.peace4luv.com/) · [Alternate link](https://celebration-intensity-christmas.pages.dev/)
 
-## 打开与游玩
+![Candy canes and Christmas ornaments burst from the gift and scatter across the curved intensity slider](docs/preview.jpg)
 
-下载仓库并解压，双击 [index.html](index.html) 即可。插画、动画、字体和音效都在这个文件里，离线也能游玩。
+## How to play
 
-- **选强度**　从第三个挂饰起拖动滑块，每经过一个挂饰就响一颗圣诞铃。向左拖会沿原来的音序返回，直接点选只敲落点。越往右亮起的挂饰越多，礼花从 *Subtle* 逐渐变成 *Chaos*。
-- **拆礼盒**　轻点 **Celebrate** 即可打开。也可以按住礼盒，看蝴蝶结收紧，再松手释放糖果。
-- **调音量**　沿页脚 **Volume** 的乐谱渐强记号拖动黄铜刻线。操作时会显示百分比，松手时响一颗铃供试听。左端静音，首次打开默认为 55%，浏览器允许时会记住你的选择。
-- **用键盘**　按 Tab 选中滑块，用左右方向键调节强度。再按 Tab 移到礼盒，用空格或回车打开。
+Download and unzip the repository, then double-click [index.html](index.html). The illustrations, animations, font and sound effects are all embedded in that file, so you can play offline.
 
-## 作者与灵感
+- **Choose the intensity.** The brass handle starts at the third ornament. Drag it to the right to ring each ornament’s bell and build from *Subtle* to *Chaos*. Drag back to play the notes in reverse, or tap an ornament to hear just that note.
+- **Open the gift.** Tap **Celebrate** for a quick burst. Press and hold to tighten the bow. The label immediately changes to **Hold…** and reads **Release!** at full charge. Let go to send the candy flying.
+- **Set the volume.** Drag the brass marker along the crescendo beneath the gift. A percentage appears while you adjust it. Let go to hear a preview bell, or slide all the way left for silence. The initial volume is 55%. Your browser remembers your setting when storage is available.
+- **Use the keyboard.** Tab to the intensity slider and use the left and right arrow keys to adjust it. Tab again to reach the gift, then press Space or Enter to open it.
+
+## Creator and inspiration
 
 [X · @Peace_4_Luv](https://x.com/Peace_4_Luv) · [GitHub · @Peace4Luv](https://github.com/Peace4Luv) · [peace4luv.com](https://peace4luv.com/)
 
-可调节庆祝强度的交互灵感来自 [ozkan（@ozkanhancioglu）](https://x.com/ozkanhancioglu)。
+The idea of choosing how hard to celebrate was inspired by [ozkan (@ozkanhancioglu)](https://x.com/ozkanhancioglu).
 
-## 使用许可
+## License
 
-原创代码与插画采用 [PolyForm Noncommercial 1.0.0](LICENSE)。你可以为个人学习、节日分享等非商业目的使用、修改和分发。分发时请附上许可文本或其中列出的网址，并保留署名。商业使用需另行取得授权。
+The original code and illustrations are available under the [PolyForm Noncommercial License 1.0.0](LICENSE). You can use, modify and share them for noncommercial purposes such as personal study or sharing holiday greetings. When distributing a copy, include the license text or the URL it specifies and retain the required notice. Commercial use requires separate permission.
 
 Required Notice: Copyright 2026 Peace4Luv (https://peace4luv.com/)
 
-实录音效、内嵌字体及平台标识的许可与归属见[第三方声明](THIRD_PARTY_NOTICES.md)。
+Credits and licenses for the recorded sound effects, embedded font and platform logos are listed in the [third-party notices](THIRD_PARTY_NOTICES.md).
