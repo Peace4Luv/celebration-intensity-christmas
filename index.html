@@ -405,27 +405,40 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .signature { padding-bottom: max(3px,env(safe-area-inset-bottom)); }
     }
     .volume-control {
-      display: flex; align-items: center; gap: 8px; width: max-content; margin: 0 auto;
-      font: inherit; font-style: italic; letter-spacing: normal; color: #495d4b; cursor: pointer;
+      display: flex; align-items: center; gap: 7px; width: max-content; margin: 0 auto;
+      font: inherit; font-style: italic; color: #495d4b; cursor: pointer;
     }
     .volume-track {
-      position: relative; display: block; width: 86px; height: 44px;
+      position: relative; display: block; width: 102px; height: 44px;
     }
-    .volume-slope {
-      position: absolute; inset-inline: 6px; top: calc(50% - 7px); height: 14px;
-      pointer-events: none;
+    /* Two open-ended hairlines form the 90 × 9 px musical crescendo. */
+    .volume-glyph {
+      position: absolute; top: 50%; inset-inline: 6px; height: 10px;
+      transform: translateY(-50%); pointer-events: none;
+      --hairline: #526853; --ink: #73967c; --paper: #eee7d6; --brass: #987238;
     }
-    .volume-slope::before {
-      content: ""; position: absolute; inset: 0;
-      clip-path: polygon(0 calc(100% - 1px),100% 0,100% 100%,0 100%);
-      background: linear-gradient(to right,#3b6952 var(--volume,55%),#c4bba3 var(--volume,55%));
+    .volume-glyph::before, .volume-glyph::after {
+      content: ""; position: absolute; z-index: 1; left: 0; top: calc(50% - .5px);
+      width: 100%; height: 1px; background: var(--hairline); transform-origin: left center;
     }
-    .volume-slope::after {
-      content: ""; position: absolute; left: var(--volume,55%); top: calc(100% - var(--volume,55%));
-      width: 9px; height: 9px; transform: translate(-50%,-50%); border-radius: 50%;
-      border: 1px solid #8b6739; background: radial-gradient(circle at 36% 29%,#fff1c6,#deb979 60%,#b58d50);
-      box-shadow: 0 1px 2px #6d4e2f42;
+    .volume-glyph::before { transform: rotate(-2.86deg); }
+    .volume-glyph::after { transform: rotate(2.86deg); }
+    .volume-ink {
+      position: absolute; inset: 0;
+      clip-path: polygon(0 50%,100% 5%,100% 95%);
+      background: linear-gradient(to right,var(--ink) var(--volume,55%),var(--paper) var(--volume,55%));
     }
+    .volume-tick {
+      position: absolute; z-index: 2; left: var(--volume,55%); bottom: -4px;
+      width: 2px; height: 9px; transform: translateX(-50%); background: var(--brass);
+      border-radius: 1px;
+    }
+    .volume-reading {
+      position: absolute; left: var(--volume,55%); bottom: calc(100% + 3px); transform: translateX(-50%);
+      font: 500 11px/1 Georgia,serif; font-variant-numeric: tabular-nums; white-space: nowrap;
+      color: #554a37; opacity: 0; transition: opacity 90ms linear;
+    }
+    .volume-control.adjusting .volume-reading, .volume-track:has(#volume:active) .volume-reading { opacity: 1; }
     .volume-control #volume {
       appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 100%;
       margin: 0; padding: 0; border: 0; background: transparent; opacity: 0;
@@ -434,11 +447,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .volume-control #volume::-webkit-slider-thumb {
       -webkit-appearance: none; width: 12px; height: 20px;
     }
-    .volume-control #volume::-moz-range-thumb {
-      width: 12px; height: 20px; border: 0;
-    }
-    .volume-track:has(:focus-visible) .volume-slope {
-      outline: 2px solid #896539; outline-offset: 6px; border-radius: 2px;
+    .volume-control #volume::-moz-range-thumb { width: 12px; height: 20px; border: 0; }
+    .volume-track:has(#volume:focus-visible) {
+      outline: 2px solid #896539; outline-offset: -3px; border-radius: 5px;
     }
     @media (max-height:680px) and (min-aspect-ratio:4/3) {
       .signature {
@@ -450,10 +461,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .signature small { grid-area: 2 / 2 / 3 / 3; }
     }
     @media (forced-colors:active) {
-      .volume-slope::before, .volume-slope::after { forced-color-adjust: none; }
-      .volume-slope::before { background: linear-gradient(to right,Highlight var(--volume,55%),GrayText var(--volume,55%)); }
-      .volume-slope::after { background: Highlight; border-color: CanvasText; }
-      .volume-track:has(:focus-visible) .volume-slope { outline-color: Highlight; }
+      .volume-glyph { forced-color-adjust: none; --hairline: CanvasText; --ink: Highlight; --paper: Canvas; --brass: CanvasText; }
+      .volume-reading { color: CanvasText; }
+      .volume-track:has(#volume:focus-visible) { outline-color: Highlight; }
     }
     canvas { pointer-events: none; }
     @media (prefers-reduced-motion:reduce) {
@@ -581,7 +591,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <label for="volume" class="volume-control">
       <span>Volume</span>
       <span class="volume-track">
-        <span class="volume-slope" aria-hidden="true"></span>
+        <span class="volume-glyph" aria-hidden="true">
+          <span class="volume-ink"></span>
+          <span class="volume-tick"></span>
+          <span class="volume-reading">55%</span>
+        </span>
         <input id="volume" type="range" min="0" max="100" step="1" value="55">
       </span>
     </label>
@@ -637,27 +651,57 @@ SOFTWARE.
       const sampleRate = 24000;
       const sounds = new Map();
       const voices = new Set();
-      let context, master, resuming, ribbon;
-      let volume = .55, generation = 0, ribbonId = 0, openingId = 0, lastStep = -Infinity;
+      let context, master, resuming, ribbon, pendingRail = null;
+      let volume = .55, generation = 0, ribbonId = 0, openingId = 0, railId = 0;
 
-      // The brass clasp and sleigh bells ring at several independently damped frequencies.
-      function resonances(modes) {
-        const parts = modes.map(([hz, strength, decay]) => {
-          const angle = 2 * Math.PI * hz / sampleRate;
-          const loss = Math.exp(-1 / (sampleRate * decay));
-          return { a: 2 * Math.cos(angle) * loss, b: -loss * loss,
-            current: 0, previous: -strength * Math.sin(angle) / loss };
-        });
-        return () => {
-          let total = 0;
-          for (const part of parts) {
-            const next = part.a * part.current + part.b * part.previous;
-            part.previous = part.current;
-            part.current = next;
-            total += next;
-          }
-          return total;
-        };
+      // The 18 ties have fixed pitches from D4 to G6, so reversing a gesture retraces the scale.
+      const railNotes = [62,64,66,67,69,71,73,74,76,78,79,81,83,85,86,88,90,91];
+
+      // Add one damped vibration. The body, clapper and loose metal pellets decay independently.
+      function partial(data, start, hz, amplitude, decay) {
+        const begin = Math.round(sampleRate * start);
+        const end = Math.min(data.length, begin + Math.ceil(sampleRate * decay * 7));
+        const angle = 2 * Math.PI * hz / sampleRate;
+        const loss = Math.exp(-1 / (sampleRate * decay));
+        const a = 2 * Math.cos(angle) * loss, b = -loss * loss;
+        let current = 0, previous = -amplitude * Math.sin(angle) / loss;
+        for (let i = begin; i < end; i++) {
+          const next = a * current + b * previous;
+          data[i] += next;
+          previous = current;
+          current = next;
+        }
+      }
+
+      function sleighShake(data, timing = 1) {
+        // Little pellets strike different shells in quick pairs; the gaps give a single shake its "shring".
+        const knocks = [
+          [0, 2120, .18], [.006, 3460, .17], [.014, 2680, .32],
+          [.022, 2320, .23], [.035, 3230, .27], [.052, 2830, .16], [.071, 3740, .075]
+        ];
+        for (const [offset, hz, amount] of knocks) {
+          partial(data,offset * timing,hz,amount,.020);
+          partial(data,offset * timing,hz * 1.029,amount * .65,.029);
+          partial(data,offset * timing,hz * 1.69,amount * .35,.012);
+        }
+      }
+
+      function makeBell(note) {
+        const buffer = context.createBuffer(1, Math.ceil(.66 * sampleRate), sampleRate);
+        const data = buffer.getChannelData(0), hz = 440 * 2 ** ((note - 69) / 12);
+        sleighShake(data, .85 + (note % 4) * .07);
+        for (let i = 0; i < data.length; i++) data[i] *= .42;
+        partial(data,0,hz,.53,.125);
+        partial(data,.001,hz * 2.006,.26,.095);
+        partial(data,.002,hz * 2.394,.14,.060);
+        partial(data,.0006,hz * 3.012,.12,.052);
+        partial(data,0,hz * 4.18,.053,.027);
+        // A quiet return of the clapper lets the note bloom after the contact transient.
+        partial(data,.012,hz * 1.002,.085,.115);
+        const attack = Math.round(sampleRate * .0015), fade = Math.round(sampleRate * .025);
+        for (let i = 0; i < attack; i++) data[i] *= i / attack;
+        for (let i = 0; i < fade; i++) data[data.length-1-i] *= i / fade;
+        return buffer;
       }
 
       function recording(encoded, isRibbon) {
@@ -677,20 +721,13 @@ SOFTWARE.
 
       function makeSound(name) {
         let buffer;
-        if (name === 'lid' || name === 'sweet' || name === 'ribbon') {
-          buffer = recording(giftSamples[name === 'ribbon' ? 'cloth' : name], name === 'ribbon');
+        if (typeof name === 'number') {
+          buffer = makeBell(name);
+        } else if (name === 'sleigh') {
+          buffer = context.createBuffer(1, Math.ceil(.29 * sampleRate), sampleRate);
+          sleighShake(buffer.getChannelData(0));
         } else {
-          const isBell = name === 'bell';
-          const modes = isBell
-            ? [[1570,.56,.109],[1667,.27,.093],[2673,.35,.070],[3480,.17,.041],[4211,.08,.022]]
-            : [[882,.54,.071],[1593,.29,.041],[2306,.14,.028],[3117,.08,.012]];
-          const ring = resonances(modes), duration = isBell ? .72 : .40;
-          buffer = context.createBuffer(1, Math.ceil(duration*sampleRate), sampleRate);
-          const data = buffer.getChannelData(0);
-          for (let i=0; i<data.length; i++) {
-            const t = i/sampleRate;
-            data[i] = ring() * .82 * Math.min(1,t/.0013,(duration-t)/.008);
-          }
+          buffer = recording(giftSamples[name === 'ribbon' ? 'cloth' : name], name === 'ribbon');
         }
         sounds.set(name,buffer);
         return buffer;
@@ -760,6 +797,7 @@ SOFTWARE.
       function stopRibbon() { ribbonId++; release(ribbon); ribbon = null; }
       function cancel() {
         generation++;
+        pendingRail = null;
         stopRibbon();
         for (const voice of voices) release(voice);
       }
@@ -782,49 +820,101 @@ SOFTWARE.
           ribbon = strike('ribbon', context.currentTime+delay, .235, .98, 0, 'ribbon');
         });
       }
-      function step(level, direction) {
-        const stamp = performance.now();
-        if (stamp-lastStep < 65) return;
-        lastStep = stamp;
+      function ringRail(from, to, rememberUntilRelease = true) {
+        const id = ++railId;
+        // A touch device may unlock audio only on release. Keep the final ornament then.
+        const pendingUnlock = context?.state !== 'running';
+        pendingRail = rememberUntilRelease && pendingUnlock && master && volume ? to : null;
         whenReady(() => {
-          const pitch = [.82,.96,1.07,1.20,1.34][level] * (direction < 0 ? .94 : 1);
-          strike('brass', context.currentTime, .19, pitch, 0, 'step');
+          if (id !== railId) return;
+          pendingRail = null;
+          for (const voice of voices) if (voice.group === 'rail') release(voice);
+          const now = context.currentTime;
+          const direction = Math.sign(to-from) || 1;
+          const count = pendingUnlock ? 1 : Math.max(1, Math.abs(to-from));
+          const first = to - direction * (count-1);
+          for (let i = 0; i < count; i++) {
+            const node = first + i * direction;
+            const last = i === count-1;
+            // Resolve intermediate strikes within one display frame, then let only the landing bell ring.
+            const at = now + i * .014 / Math.max(1, count-1);
+            const gain = last ? .38 : .33 / Math.sqrt(count);
+            const pan = (node - 11.5) * .025;
+            const voice = strike(railNotes[node-3], at, gain, 1, pan, 'rail');
+            if (!last) {
+              voice.gain.gain.setValueAtTime(gain,at+.004);
+              voice.gain.gain.exponentialRampToValueAtTime(.0001,at+.035);
+              voice.source.stop(at+.037);
+            }
+          }
         });
       }
+      function nodeBell(node) { ringRail(node, node); }
+      function sweep(fromNode, toNode) {
+        if (fromNode !== toNode) ringRail(fromNode, toNode);
+      }
+      function endRail(cancelled) {
+        if (pendingRail === null) return;
+        const landing = pendingRail;
+        pendingRail = null;
+        if (cancelled) railId++;
+        else ringRail(landing, landing, false);
+      }
+      function previewVolume() {
+        whenReady(() => {
+          for (const voice of voices) if (voice.group === 'preview') release(voice);
+          strike(78, context.currentTime, .38, 1, 0, 'preview');
+        });
+      }
+
       function open(level, charge = 0, surprise = false) {
         const id = ++openingId;
         whenReady(() => {
           if (id !== openingId) return;
           for (const voice of voices) if (voice.group === 'opening') release(voice);
-          const t = context.currentTime, lift = 1 + .14*charge, tune = .97 + .06*Math.random();
-          const hit = (name, offset, gain, pitch, side = 0) =>
-            strike(name, t+offset, gain*lift, pitch*tune, side);
-          hit('lid', 0, .66, 1);
-          hit('sweet', .08, .53, 1.09, -.10);
-          hit('sweet', .137, .32, .79, .08);
-          if (level > 0 || surprise) hit('bell', .165, .23, .84);
-          if (level >= 2) {
-            hit('sweet', .202, .31, 1.25, -.27);
-            hit('sweet', .268, .23, .93, .24);
-          }
-          if (level >= 3 && !surprise) {
-            hit('bell', .237, .27, 1.02, -.42);
-            hit('bell', .352, .23, 1.25, .42);
-          }
-          if (level === 4 && !surprise) {
-            for (let i=0; i<5; i++) {
-              hit('sweet', .29 + i*.043, .25 - i*.019, .82 + Math.random()*.56, i%2 ? .30 : -.30);
-            }
-            hit('bell', .63, .26, 1.40, .06);
-          }
+          const t = context.currentTime, lift = 1 + .10*charge;
+          const tap = (name, offset, gain, pitch, pan = 0) =>
+            strike(name, t+offset, gain*lift, pitch, pan);
+          const chime = (note, offset, gain, pan = 0) => tap(note, offset, gain, 1, pan);
+          const rustle = (offset, gain, pan, pitch = 1) => tap('sleigh', offset, gain, pitch, pan);
+          tap('lid',0,.36,.98 + Math.random()*.04);
+          tap('sweet',.08,.21,1.08,-.08);
+          tap('sweet',.146,.13,.82,.08);
           if (surprise) {
-            hit('bell', 2.43, .34, .99, -.54);
-            hit('bell', 2.64, .30, 1.25, .54);
-            hit('bell', 2.92, .26, 1.48);
+            chime(78,.11,.43);
+            chime(74,2.43,.48,-.46); rustle(2.44,.54,-.46,.96);
+            chime(81,2.64,.43,.46); rustle(2.65,.46,.46,1.10);
+            chime(86,2.94,.39,.05);
+            return;
           }
+          if (level < 2) {
+            chime(level === 0 ? 74 : 78,.095,.46);
+            if (level === 1) {
+              rustle(.16,.34,-.16);
+              chime(81,.31,.29,.16);
+            }
+            return;
+          }
+          // F♯ F♯ F♯, a rest, then the answer. Higher settings reveal more of the refrain.
+          const beat = level === 4 ? .145 : .168;
+          const melody = [78,78,78,78,78,78,78,81,74,76,78];
+          const beats = [0,1,2,4,5,6,8,9,10,11,12];
+          const notes = level === 2 ? 3 : level === 3 ? 6 : melody.length;
+          for (let i=0; i<notes; i++) {
+            const strong = i === 0 || i === 3 || i === 6 || i === 10;
+            const pan = i < 3 ? -.12 : i < 6 ? .16 : 0;
+            chime(melody[i],.085+beats[i]*beat,strong ? .43 : .35,pan);
+          }
+          rustle(.15,.40,-.31,.94);
+          rustle(.30,.33,.31,1.09);
+          if (level >= 3) {
+            rustle(.085+4*beat,.40,-.42,.96);
+            rustle(.085+6*beat,.33,.42,1.12);
+          }
+          if (level === 4) rustle(.085+12*beat,.46,.12,.95);
         });
       }
-      return { unlock, setVolume, startRibbon, stopRibbon, open, step, cancel };
+      return { unlock, setVolume, startRibbon, stopRibbon, open, nodeBell, sweep, endRail, previewVolume, cancel };
     })();
 
     const CONFIG = {
@@ -861,14 +951,17 @@ SOFTWARE.
     const TAU = Math.PI * 2;
     const particles = [];
     let frame = 0;
-    let level = -1, value = 0;
+    let level = -1, value = 0, litOrnaments = firstNode;
     let drag = null, hold = null, keyPull = null;
     let over = 0, currentWord = -1, surpriseTimer = 0;
     const setting = () => CONFIG.levels[level];
 
     const volume = document.getElementById('volume');
     const volumeLabel = volume.closest('.volume-control');
+    const volumeReading = volumeLabel.querySelector('.volume-reading');
     const volumeKey = 'celebration-christmas.volume';
+    const rangeKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
+    let readingTimer, volumeKeyHeld = false, previewOnRelease = false;
     try {
       const saved = localStorage.getItem(volumeKey);
       if (saved !== null && /^(100|[1-9]?[0-9])$/.test(saved)) volume.value = saved;
@@ -876,14 +969,41 @@ SOFTWARE.
     function setVolumeFromSlider() {
       const percent = volume.valueAsNumber;
       volumeLabel.style.setProperty('--volume', percent + '%');
+      volumeReading.textContent = percent + '%';
       volume.setAttribute('aria-valuetext', percent === 0 ? 'Muted' : percent + '%');
       giftAudio.setVolume(percent / 100);
     }
     setVolumeFromSlider();
-    volume.addEventListener('input', setVolumeFromSlider);
+    function showVolumeReading() {
+      volumeLabel.classList.add('adjusting');
+      clearTimeout(readingTimer);
+      if (!volumeKeyHeld) readingTimer = setTimeout(() => volumeLabel.classList.remove('adjusting'), 650);
+    }
+    volume.addEventListener('input', () => {
+      setVolumeFromSlider();
+      showVolumeReading();
+    });
+    volume.addEventListener('keydown', event => {
+      if (!rangeKeys.has(event.key)) return;
+      volumeKeyHeld = true;
+      showVolumeReading();
+    });
     volume.addEventListener('change', () => {
       try { localStorage.setItem(volumeKey, volume.value); } catch { /* Keep the session value. */ }
-      if (volume.valueAsNumber > 0) giftAudio.step(1, 1);
+      if (volumeKeyHeld) previewOnRelease = true;
+      else giftAudio.previewVolume();
+    });
+    volume.addEventListener('keyup', event => {
+      if (!rangeKeys.has(event.key)) return;
+      volumeKeyHeld = false;
+      showVolumeReading();
+      if (previewOnRelease) giftAudio.previewVolume();
+      previewOnRelease = false;
+    });
+    volume.addEventListener('blur', () => {
+      volumeKeyHeld = previewOnRelease = false;
+      clearTimeout(readingTimer);
+      volumeLabel.classList.remove('adjusting');
     });
     for (const control of [rail, button, volume]) {
       for (const type of ['pointerdown', 'pointerup', 'keydown', 'click']) {
@@ -1454,7 +1574,7 @@ function drawHolidayTrim(hollyCanvas, ribbonCanvas) {
     function zoom(scale) {
       tray.style.setProperty('--zoom', scale);
     }
-    function updateIntensity() {
+    function updateIntensity(sound) {
       clearTimeout(surpriseTimer);
       const previous=value, initialized=level>=0;
       const node=slider.valueAsNumber;
@@ -1466,7 +1586,6 @@ function drawHolidayTrim(hollyCanvas, ribbonCanvas) {
       const next = Math.min(4, Math.floor(value * 5));
       const count = Math.floor(node);
       if (next !== level) {
-        if (initialized) giftAudio.step(next, Math.sign(next - level));
         level = next;
         const { edge, ink } = setting();
         main.dataset.level = level;
@@ -1474,6 +1593,9 @@ function drawHolidayTrim(hollyCanvas, ribbonCanvas) {
         main.style.setProperty('--edge', edge);
       }
       marks.forEach((mark, i) => mark.classList.toggle('filled', i < count));
+      if (sound === 'pick') giftAudio.nodeBell(count);
+      if (sound === 'sweep' && count !== litOrnaments) giftAudio.sweep(litOrnaments, count);
+      litOrnaments = count;
       if (initialized && value!==previous) {
         const from=firstNode-1+previous*travelNodes;
         sweepOrnaments(from,node-1,clamp(node-1-from,-1,1)*295);
@@ -1484,7 +1606,7 @@ function drawHolidayTrim(hollyCanvas, ribbonCanvas) {
     }
     slider.addEventListener('input', () => {
       rail.classList.add('used');
-      updateIntensity();
+      updateIntensity(Math.floor(slider.valueAsNumber) !== litOrnaments ? 'pick' : undefined);
     });
     updateIntensity();
 
@@ -1502,6 +1624,7 @@ function drawHolidayTrim(hollyCanvas, ribbonCanvas) {
     function endPull(cancel = false) {
       if (!drag && !keyPull) return;
       const surprise = !cancel && over >= .92;
+      giftAudio.endRail(cancel);
       if (keyPull) cancelAnimationFrame(keyPull.frame);
       drag = keyPull = null;
       main.classList.remove('pulling');
@@ -1514,7 +1637,7 @@ function drawHolidayTrim(hollyCanvas, ribbonCanvas) {
         celebrate(1, true);
       }
     }
-    function trackPointer(x) {
+    function trackPointer(x, sound = 'sweep') {
       const center = x - drag.gripOffset;
       const pos = (center - drag.left) / drag.width;
       const node = firstNode + clamp(pos)*travelNodes;
@@ -1522,7 +1645,10 @@ function drawHolidayTrim(hollyCanvas, ribbonCanvas) {
       // A click rounded to the nearest screen pixel still lands on the intended tie.
       const tolerance = .5*travelNodes/drag.width;
       slider.value = Math.abs(node-nearest)<=tolerance ? nearest : node;
-      updateIntensity();
+      if (drag.knobTapX !== null && (Math.floor(slider.valueAsNumber) !== litOrnaments || Math.abs(x - drag.knobTapX) > 3)) {
+        drag.knobTapX = null;
+      }
+      updateIntensity(sound);
       pull((center - drag.right - 3) / drag.travel);
     }
     rail.addEventListener('pointerdown', event => {
@@ -1536,13 +1662,15 @@ function drawHolidayTrim(hollyCanvas, ribbonCanvas) {
       main.classList.add('pulling');
       const rect = slider.getBoundingClientRect();
       const cardRect = tray.getBoundingClientRect();
+      const grabbedKnob = Boolean(event.target.closest('.knob'));
       drag = {
         id: event.pointerId, left: rect.left, right: rect.right, width: rect.width,
-        gripOffset: event.target.closest('.knob') ? event.clientX - (rect.left + value*rect.width) : 0,
+        gripOffset: grabbedKnob ? event.clientX - (rect.left + value*rect.width) : 0,
+        knobTapX: grabbedKnob ? event.clientX : null,
         room: Math.max(0, (innerWidth - cardRect.right - 4) / cardRect.width),
         travel: Math.min(105, .23 * rect.width, (innerWidth - rect.right) * .68)
       };
-      trackPointer(event.clientX);
+      if (!grabbedKnob) trackPointer(event.clientX, 'pick');
     });
     rail.addEventListener('pointermove', e => {
       if (drag?.id === e.pointerId) trackPointer(e.clientX);
@@ -1551,6 +1679,7 @@ function drawHolidayTrim(hollyCanvas, ribbonCanvas) {
     rail.addEventListener('pointerup', e => {
       if (drag?.id !== e.pointerId) return;
       trackPointer(e.clientX);
+      if (drag.knobTapX !== null && !over) giftAudio.nodeBell(litOrnaments);
       endPull();
     });
     for (const event of ['pointercancel', 'lostpointercapture']) {
@@ -1564,7 +1693,7 @@ function drawHolidayTrim(hollyCanvas, ribbonCanvas) {
         if (keyPull) endPull(true);
         rail.classList.add('used');
         slider.value = event.key==='ArrowLeft' ? Math.max(firstNode,Math.ceil(node)-1) : Math.min(lastNode,Math.floor(node)+1);
-        updateIntensity();
+        updateIntensity('sweep');
         return;
       }
       if (event.key !== 'ArrowRight' || node<lastNode) {
